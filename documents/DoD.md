@@ -1,6 +1,6 @@
 Definition of Done
 
-A task is done when it meets every point below. A sprint is done when all its committed tasks are done and its milestone is shown at the sprint review.
+A task is done when it meets every point below. A sprint is done when its milestone is shown at the sprint review; unfinished tasks go back to the backlog.
 
 1. Another team member has reviewed the pull request and merged it into main.
 2. The task's tests and the leakage tests (from Sprint 1) pass in CI. For Section 7 components, the test was committed before the code.
