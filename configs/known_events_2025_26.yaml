@@ -1,0 +1,232 @@
+# MatchDAI - Known events for the 2025/26 replay (WBS 3.1.2)
+#
+# Used to label dashboards and to check afterwards whether detectors fired near
+# real events (proposal, sec. 2.4). It must NOT trigger retraining.
+#
+# Fields
+#   id        unique name
+#   date      day the event happened (UK time, YYYY-MM-DD). rule_change: first match
+#             under the new rules; promoted_team: promotion secured;
+#             manager_change: previous manager left
+#   type      rule_change | promoted_team | transfer_window | manager_change
+#   gameweek  first gameweek the event can affect. For manager_change: the club's
+#             first league match after the previous manager left
+#   teams     clubs affected, spelled as in the vaastav dataset; [] = whole league
+#   description  optional note
+#   source    list of pages that support the event
+#   manager_out, manager_in   only for manager_change
+#
+# Gameweeks follow data/2025-26/fixtures.csv in vaastav/Fantasy-Premier-League.
+
+season: "2025-26"
+last_checked: 2026-12-22
+
+events:
+  # --- Rule change ----------------------------------------------------------
+  - id: scoring_rules_2025_26
+    date: 2025-08-15   # first match under the new rules
+    type: rule_change
+    gameweek: 1
+    teams: []
+    description: >-
+      New defensive contribution points: 2 points for a defender with 10+ clearances,
+      blocks, interceptions and tackles, or for a midfielder or forward with 12+ of
+      those plus recoveries. Simpler (wider) assist definition. Bonus point system
+      values changed for saves, penalty saves, goal-line clearances, penalty goals
+      and tackles.
+    source:
+      - https://www.premierleague.com/en/news/4373187/whats-new-for-202526-changes-in-fantasy-premier-league
+      - https://www.premierleague.com/en/news/4362127/whats-new-in-202526-fantasy-changes-to-bonus-points-system
+
+  # --- Promoted teams (date = promotion secured) ----------------------------
+  - id: promoted_leeds
+    date: 2025-04-21
+    type: promoted_team
+    gameweek: 1
+    teams: [Leeds]
+    description: Promoted from the Championship; in the training data only for 2022/23.
+    source:
+      - https://www.premierleague.com/news/4292600
+
+  - id: promoted_burnley
+    date: 2025-04-21
+    type: promoted_team
+    gameweek: 1
+    teams: [Burnley]
+    description: Promoted from the Championship; in the training data only for 2023/24.
+    source:
+      - https://www.premierleague.com/news/4292600
+
+  - id: promoted_sunderland
+    date: 2025-05-24
+    type: promoted_team
+    gameweek: 1
+    teams: [Sunderland]
+    description: Promoted through the play-off final; not in any training season.
+    source:
+      - https://www.si.com/soccer/premier-league-2025-26-set-championship-playoff-final
+
+  # --- January transfer window ----------------------------------------------
+  - id: january_window_opens
+    date: 2026-01-01
+    type: transfer_window
+    gameweek: 20   # first gameweek played entirely with the window open
+    teams: []
+    description: January transfer window opens.
+    source:
+      - https://www.premierleague.com/en/news/4503983/draft-january-2026-premier-league-transfer-dates-confirmed
+
+  - id: january_window_closes
+    date: 2026-02-02   # 19:00 GMT
+    type: transfer_window
+    gameweek: 25   # first gameweek with final squads
+    teams: []
+    description: January transfer window closes.
+    source:
+      - https://www.premierleague.com/en/news/4503983/draft-january-2026-premier-league-transfer-dates-confirmed
+
+  # --- Manager changes (date = previous manager left) -----------------------
+  - id: manager_spurs_frank
+    date: 2025-06-06
+    type: manager_change
+    gameweek: 1
+    teams: [Spurs]
+    manager_out: Ange Postecoglou
+    manager_in: Thomas Frank
+    description: Pre-season change.
+    source:
+      - https://www.aljazeera.com/sports/2025/6/6/tottenham-sack-postecoglou-despite-europa-league-win
+      - https://www.premierleague.com/en/news/4323795/spurs-appoint-frank-as-new-head-coach
+
+  - id: manager_brentford_andrews
+    date: 2025-06-12
+    type: manager_change
+    gameweek: 1
+    teams: [Brentford]
+    manager_out: Thomas Frank
+    manager_in: Keith Andrews
+    description: Pre-season change; Frank moved to Spurs.
+    source:
+      - https://www.premierleague.com/en/news/4323795/spurs-appoint-frank-as-new-head-coach
+      - https://www.premierleague.com/news/4325106
+
+  - id: manager_forest_postecoglou
+    date: 2025-09-09   # announced at 00:15; some sources say 8 September
+    type: manager_change
+    gameweek: 4
+    teams: ["Nott'm Forest"]
+    manager_out: Nuno Espírito Santo
+    manager_in: Ange Postecoglou
+    source:
+      - https://www.skysports.com/football/news/11095/13416363/nuno-espirito-santo-sacked-nottingham-forest-axe-head-coach-after-public-fall-out-with-owner-evangelos-marinakis
+      - https://www.premierleague.com/en/news/4407201/nottingham-forest-announce-departure-of-head-coach-nuno-espirito-santo
+
+  - id: manager_west_ham_nuno
+    date: 2025-09-27
+    type: manager_change
+    gameweek: 6
+    teams: [West Ham]
+    manager_out: Graham Potter
+    manager_in: Nuno Espírito Santo
+    source:
+      - https://www.premierleague.com/en/news/4427096/west-ham-appoint-nuno-as-new-head-coach
+
+  - id: manager_forest_dyche
+    date: 2025-10-18   # after that day's gameweek 8 match
+    type: manager_change
+    gameweek: 9
+    teams: ["Nott'm Forest"]
+    manager_out: Ange Postecoglou
+    manager_in: Sean Dyche
+    source:
+      - https://www.skysports.com/football/news/11095/13453833/nottingham-forest-sean-dyche-appointed-as-ange-postecoglous-successor-at-the-city-ground
+
+  - id: manager_wolves_edwards
+    date: 2025-11-02
+    type: manager_change
+    gameweek: 11
+    teams: [Wolves]
+    manager_out: Vítor Pereira
+    manager_in: Rob Edwards
+    description: James Collins and Richard Walker led gameweek 11.
+    source:
+      - https://www.premierleague.com/en/news/4461222/wolves-appoint-former-player-rob-edwards-as-head-coach
+
+  - id: manager_chelsea_rosenior
+    date: 2026-01-01
+    type: manager_change
+    gameweek: 20
+    teams: [Chelsea]
+    manager_out: Enzo Maresca
+    manager_in: Liam Rosenior
+    description: Calum McFarlane led gameweeks 20 and 21.
+    source:
+      - https://www.premierleague.com/en/news/4531073/chelsea-appoint-liam-rosenior-as-head-coach
+      - https://www.si.com/onsi/soccer/chelsea/news/chelsea-make-managerial-decision-over-who-will-be-in-charge-against-fulham-01ke7tpbx24v
+
+  - id: manager_man_utd_carrick
+    date: 2026-01-05
+    type: manager_change
+    gameweek: 21
+    teams: [Man Utd]
+    manager_out: Ruben Amorim
+    manager_in: Michael Carrick
+    description: Darren Fletcher led gameweek 21. Carrick appointed until the end of the season.
+    source:
+      - https://www.premierleague.com/en/news/4530967/man-utd-announce-ruben-amorim-departure
+      - https://www.skysports.com/football/news/11095/13493290/michael-carrick-man-utd-confirm-head-coach-appointment-for-remainder-of-the-season
+
+  - id: manager_spurs_tudor
+    date: 2026-02-11
+    type: manager_change
+    gameweek: 27
+    teams: [Spurs]
+    manager_out: Thomas Frank
+    manager_in: Igor Tudor
+    description: Tudor appointed as interim.
+    source:
+      - https://www.aljazeera.com/sports/2026/2/11/thomas-frank-sacked-as-head-coach-by-tottenham-hotspur-after-eight-months
+      - https://www.nbcnews.com/sports/soccer/tottenham-names-igor-tudor-interim-manager-end-season-rcna259069
+
+  - id: manager_forest_pereira
+    date: 2026-02-12
+    type: manager_change
+    gameweek: 27
+    teams: ["Nott'm Forest"]
+    manager_out: Sean Dyche
+    manager_in: Vítor Pereira
+    source:
+      - https://www.skysports.com/football/news/11661/13507371/vitor-pereira-announced-as-new-nottingham-forest-head-coach-replacing-sean-dyche-at-the-city-ground
+
+  - id: manager_spurs_de_zerbi
+    date: 2026-03-29
+    type: manager_change
+    gameweek: 32
+    teams: [Spurs]
+    manager_out: Igor Tudor
+    manager_in: Roberto De Zerbi
+    source:
+      - https://www.tottenhamhotspur.com/news/2026/march/club-statement-igor-tudor
+      - https://www.tottenhamhotspur.com/news/2026/march/roberto-de-zerbi-joins-as-men-s-head-coach
+
+  - id: manager_chelsea_mcfarlane
+    date: 2026-04-22
+    type: manager_change
+    gameweek: 35   # Chelsea had no league match in gameweek 34
+    teams: [Chelsea]
+    manager_out: Liam Rosenior
+    manager_in: Calum McFarlane
+    description: McFarlane interim until the end of the season.
+    source:
+      - https://global.espn.com/football/story/_/id/48559868/chelsea-sack-liam-rosenior-manager
+
+  - id: manager_burnley_jackson
+    date: 2026-04-30
+    type: manager_change
+    gameweek: 35
+    teams: [Burnley]
+    manager_out: Scott Parker
+    manager_in: Mike Jackson
+    description: Jackson interim for the last four matches.
+    source:
+      - https://www.burnleyfootballclub.com/media-article/club-statement-scott-parker
