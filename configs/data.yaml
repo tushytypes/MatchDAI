@@ -1,0 +1,8 @@
+# vaastav/Fantasy-Premier-League commit (MIT licence): pinned so everyone gets the same data
+vaastav_commit: 7ca01d3821a68ced454cd1f2195be40ed697629b
+seasons: ["2022-23", "2023-24", "2024-25", "2025-26"]
+download_timeout: 60 # seconds without data before a download fails
+output: data/raw/clean.csv
+report: data/raw/cleaning_report.csv
+wandb_project: MatchDAI
+artifact_name: fpl-clean
