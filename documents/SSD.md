@@ -8,7 +8,7 @@ The data comes from the public [vaastav/Fantasy-Premier-League](https://github.c
 
 ### Flow
 
-`src/data.py` reads the commit and the seasons from `configs/data.yaml`, downloads the files, cleans them and stores the result as the W&B artifact `fpl-clean`. Data files are never committed to Git.
+`src/data.py` reads the commit and the seasons from `configs/data.yaml`, downloads the files, cleans them, saves a report of the dropped rows and, with `--upload`, stores the result as the W&B artifact `fpl-clean`. Data files are never committed to Git.
 
 ### Quality
 
