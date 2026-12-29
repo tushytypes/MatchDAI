@@ -4,7 +4,7 @@
 
 ### Source
 
-The data comes from the public [vaastav/Fantasy-Premier-League](https://github.com/vaastav/Fantasy-Premier-League) dataset (MIT licence), pinned to commit `7ca01d3821a68ced454cd1f2195be40ed697629b`. It has one row per footballer per match. Seasons 2022/23 to 2024/25 are used for training and 2025/26 for the replay.
+The data comes from the public [vaastav/Fantasy-Premier-League](https://github.com/vaastav/Fantasy-Premier-League) dataset, pinned to commit `7ca01d3821a68ced454cd1f2195be40ed697629b`. Its MIT licence covers the code, not the data (see `documents/data-rules.md`). It has one row per footballer per match. Seasons 2022/23 to 2024/25 are used for training and 2025/26 for the replay.
 
 ### Flow
 
@@ -28,6 +28,20 @@ The data comes from the public [vaastav/Fantasy-Premier-League](https://github.c
 
 - Manager rows and repeated rows are removed.
 - Double gameweeks stay as two rows, because the model predicts each match separately.
-- A `season` column is added.
+- A `season` column is added, and `code`, which identifies a footballer in every season (`element` changes each year). It comes from `players_raw.csv` at the same commit.
+- The download stops if a season lacks one of the agreed columns or has it with another type.
+
+### Before and after tables
+
+Each gameweek is split into two tables, listed in `configs/columns.yaml` and linked by season, gameweek, `element` and fixture:
+
+- **before**: known before the deadline (fixture, position, price, ownership, transfers);
+- **after**: the results.
+
+`split()` in `src/data.py` is the only function that reads the full CSV. `as_of()` applies the leakage rule: to predict gameweek n it returns the before tables up to n and the results up to n-1.
+
+We assume that price, ownership and transfers are the values at the deadline. The dataset does not say it, but in all four seasons the change of `selected` between two gameweeks follows the `transfers_balance` of the second one (correlation 0.93 to 0.96), and transfers are almost zero in gameweek 1.
+
+The fixture calendar in the dataset is the final one, postponed matches included. In the replay we therefore know from the start the gameweek in which a postponed match was played, which a real user would not. This is a limit of the replay.
 
 The full analysis is in `notebooks/data_inspection.ipynb`.
