@@ -1,0 +1,5 @@
+# Replay API clock settings (WBS 2.1.1).
+season: "2025-26"
+start_gw: 1
+max_gw: 38
+seconds_per_step: 5.0 # demo pace; tests advance the clock on command
