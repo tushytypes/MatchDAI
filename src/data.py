@@ -99,6 +99,19 @@ def as_of(before, after, season, gw):
     return before[earlier(before) | this_gw], after[earlier(after)]
 
 
+def gameweek_results(before, after, season):
+    """One row per footballer per gameweek, from this season and the one before.
+
+    A double gameweek is the sum of its matches. `code` links the two seasons.
+    """
+    past = after.loc[after["season"] < season, "season"]
+    recent = after[after["season"] >= past.max()] if len(past) else after
+    key = load_columns()["key"]
+    results = recent.merge(before[[*key, "code", "position"]], on=key)
+    groups = results.groupby(["code", "season", "GW", "position"])
+    return groups[["total_points", "minutes"]].sum().reset_index()
+
+
 def git(*args):
     return subprocess.check_output(["git", *args], text=True).strip()
 
