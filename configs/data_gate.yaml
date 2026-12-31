@@ -1,0 +1,33 @@
+# Data gate settings (WBS 2.3.1).
+quarantine_dir: data/quarantine
+defensive_seasons: ["2025-26"]
+allowed_positions: ["GK", "GKP", "DEF", "MID", "FWD"]
+
+alerts:
+  format: gate_format
+  completeness: gate_completeness
+  range: gate_range
+
+response: quarantine_use_last_valid_data
+
+# value is in tenths of a million (140 = 14.0M).
+# total_points allows negative FPL scores and floats (for D1 / F4).
+ranges:
+  value: {min: 1, max: 300}
+  minutes: {min: 0, max: 130}
+  total_points: {min: -20, max: 60}
+  selected: {min: 0}
+  transfers_in: {min: 0}
+  transfers_out: {min: 0}
+  starts: {min: 0}
+  goals_scored: {min: 0}
+  assists: {min: 0}
+  clean_sheets: {min: 0}
+  goals_conceded: {min: 0}
+  own_goals: {min: 0}
+  penalties_saved: {min: 0}
+  penalties_missed: {min: 0}
+  yellow_cards: {min: 0}
+  red_cards: {min: 0}
+  saves: {min: 0}
+  bonus: {min: 0}
