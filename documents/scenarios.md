@@ -43,6 +43,6 @@ F1 is built in Sprint 1 (task 2.1.4), the others in Sprint 4 (task 2.1.5). Gamew
 - **Why midfielders:** on 2024/25, their points vary least from week to week, so the rise is easiest to see.
 - **How it passes the data gate:** `configs/scoring_rules.yaml` declares the rise as a rule change from gameweek 19, and the gate checks the points against those rules, with no tolerance. F4 is the same rise without the declaration, and must be rejected.
 - **Who knows about it:** only the data gate reads the scoring rules. The model, the detectors and the retraining job do not.
-- **Detector input:** actual minus predicted points, with its sign, averaged over midfielders each gameweek.
+- **Detector input:** actual minus predicted points, with its sign, averaged each gameweek over midfielders with at least one appearance in the previous 5 gameweeks, the same filter used for the MAE.
 - **Delay:** gameweek of the alert minus 19. The target is 3 or less, so gameweek 22 at the latest. If the same alert also fires in the clean replay between gameweeks 19 and 22, O3 is not met.
-- **Retraining:** it does not reset the detector. Otherwise a scheduled retraining could hide the drift.
+- **Restart:** the detector restarts after it fires, otherwise it would keep firing every gameweek until the end of the season. A retraining on its own does not restart it, because a scheduled one could hide the drift.
