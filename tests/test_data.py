@@ -33,18 +33,63 @@ def test_double_gameweek_stays_as_two_rows():
     assert list(beta["fixture"]) == [10, 11]
 
 
-def test_download_uses_pinned_commit_and_labels_seasons(monkeypatch):
+PLAYERS = pd.DataFrame({"id": [1, 2, 3], "code": [111, 222, 333]})
+
+
+@pytest.fixture
+def online(monkeypatch):
+    """Replace the web with invented files; returns the list of the URLs requested."""
     urls = []
 
     def fake_read_csv(url, **kwargs):
         urls.append(url)
-        return RAW.copy()
+        if "players_raw" in url:
+            return PLAYERS.copy()
+        return RAW.assign(element=RAW["name"].map({"Alpha": 1, "Boss": 2, "Beta": 3}))
 
     monkeypatch.setattr(data.pd, "read_csv", fake_read_csv)
-    df = data.download("abc123", ["2022-23", "2023-24"])
+    monkeypatch.setattr(data, "check_columns", MagicMock())
+    return urls
 
-    assert all("/abc123/" in url for url in urls)
+
+def test_download_uses_pinned_commit_and_labels_seasons(online):
+    df = data.download("abc123", ["2022-23", "2023-24"])
+    assert all("/abc123/" in url for url in online)
     assert list(df["season"].unique()) == ["2022-23", "2023-24"]
+
+
+def test_download_adds_the_code_of_each_footballer(online):
+    df = data.download("abc123", ["2022-23"])
+    assert dict(zip(df["name"], df["code"])) == {"Alpha": 111, "Boss": 222, "Beta": 333}
+
+
+def test_download_checks_the_columns_before_joining_the_seasons(online):
+    data.download("abc123", ["2022-23", "2023-24"])
+    assert list(data.check_columns.call_args.args[0]) == ["2022-23", "2023-24"]
+
+
+def season_frame(**changes):
+    """A one-row season with every agreed column."""
+    columns = data.load_columns()
+    names = columns["key"] + columns["before"] + columns["after"]
+    names = [c for c in names if c not in ("season", "code")]
+    return pd.DataFrame({name: [1] for name in names}).assign(**changes)
+
+
+def test_seasons_with_the_same_columns_and_types_pass():
+    data.check_columns({"2022-23": season_frame(), "2023-24": season_frame()})
+
+
+def test_missing_column_is_reported():
+    broken = season_frame().drop(columns="minutes")
+    with pytest.raises(ValueError, match="2023-24: missing minutes"):
+        data.check_columns({"2022-23": season_frame(), "2023-24": broken})
+
+
+def test_different_type_is_reported():
+    broken = season_frame(minutes=["ninety"])
+    with pytest.raises(ValueError, match="2023-24: minutes is .* instead of int64"):
+        data.check_columns({"2022-23": season_frame(), "2023-24": broken})
 
 
 def test_report_counts_dropped_rows():
@@ -89,6 +134,13 @@ def test_main_saves_the_clean_data(project):
     data.upload.assert_not_called()
     assert len(pd.read_csv(project / CONFIG["output"])) == 3
     assert (project / CONFIG["report"]).exists()
+
+
+def test_report_folder_is_created(project):
+    config = {**CONFIG, "report": "reports/cleaning.csv"}
+    (project / "configs" / "data.yaml").write_text(yaml.safe_dump(config))
+    data.main([])
+    assert (project / "reports" / "cleaning.csv").exists()
 
 
 def test_upload_option_uploads_the_clean_data(project):

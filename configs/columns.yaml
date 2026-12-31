@@ -1,0 +1,61 @@
+# Columns of the two tables of each gameweek. One row per footballer per match.
+# Everything in the CSV that is not listed under key, before, after or defensive never leaves src/data.py.
+
+# `element` identifies a footballer within a season.
+key: [season, GW, element, fixture]
+
+# Known before the deadline of the gameweek.
+# Assumption: value, selected and transfers are the values at the deadline. In every season the
+# change of `selected` between two gameweeks follows the `transfers_balance` of the second one.
+before:
+  - code # the same footballer in every season, while `element` changes each year
+  - name
+  - position
+  - team
+  - opponent_team
+  - was_home
+  - kickoff_time
+  - value
+  - selected
+  - transfers_in
+  - transfers_out
+  - transfers_balance
+
+# Known only once the gameweek is over.
+after:
+  - total_points
+  - minutes
+  - starts
+  - goals_scored
+  - assists
+  - clean_sheets
+  - goals_conceded
+  - own_goals
+  - penalties_saved
+  - penalties_missed
+  - yellow_cards
+  - red_cards
+  - saves
+  - bonus
+  - bps
+  - influence
+  - creativity
+  - threat
+  - ict_index
+  - expected_goals
+  - expected_assists
+  - expected_goal_involvements
+  - expected_goals_conceded
+  - team_h_score
+  - team_a_score
+
+# Only in 2025/26. In the "after" table because the data gate needs them to check the
+# points (consistency), but never used as features.
+defensive:
+  - clearances_blocks_interceptions
+  - defensive_contribution
+  - recoveries
+  - tackles
+
+# Excluded: xP (we cannot verify it was published before the deadline), round (same as GW),
+# modified and mng_* (only about managers or bookkeeping).
