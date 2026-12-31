@@ -65,3 +65,21 @@ Scores on 2024/25, walk-forward, on the 15,462 footballer-gameweeks with an appe
 | FWD | 1,663 | 2.304 | 3.966 | 2.189 | 3.222 |
 
 On this season, a 10% improvement (O1) means an MAE of 1.628 or less. MAE alone is easy to improve without predicting anything: always answering 1 point scores 1.676, because a third of these rows are zeros. So we read it together with RMSE.
+
+## Features
+
+`build()` in `src/features.py` makes the features of one gameweek, one row per footballer per match. Training and serving both call it: `training_rows()` repeats it for each past gameweek and adds the results. The windows are set in `configs/features.yaml`.
+
+| Feature | Meaning |
+|---|---|
+| `position`, `home`, `price` | As in the before table |
+| `matches_in_gw` | Matches of the footballer in the gameweek (2 in a double gameweek) |
+| `selected` | Raw number of teams that own him, not a share. A share of the total would hide a scaling error, because the total changes too |
+| `net_transfers` | Transfers in minus transfers out |
+| `form_3`, `form_5` | Average points over his last 3 and 5 gameweeks |
+| `minutes_3`, `minutes_5` | Average minutes over the same gameweeks |
+| `opponent_strength` | The opponent's average goal difference over its last 10 matches: higher is stronger. A promoted team with no history gets the average of the three weakest teams |
+
+Footballers with no history get the average form and minutes of their position. The 2025/26 defensive statistics and xP are not used.
+
+`tests/test_leakage.py` deletes the results from gameweek n on and checks that the features and the baselines for n stay the same. It also removes the `as_of()` filter on purpose and checks that the leak is caught.
