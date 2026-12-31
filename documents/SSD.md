@@ -45,3 +45,23 @@ We assume that price, ownership and transfers are the values at the deadline. Th
 The fixture calendar in the dataset is the final one, postponed matches included. In the replay we therefore know from the start the gameweek in which a postponed match was played, which a real user would not. This is a limit of the replay.
 
 The full analysis is in `notebooks/data_inspection.ipynb`.
+
+## Baselines
+
+`src/baselines.py` predicts each footballer's points in a gameweek in two ways: his points in the last gameweek, and the average of his last 5 gameweeks (the form baseline of O1).
+
+- The last 5 gameweeks are the last 5 his team played, so blank gameweeks do not count. A double gameweek is one gameweek, with the sum of its matches.
+- The first gameweeks use the end of the previous season, matching footballers by `code`. Older seasons are not used.
+- Footballers with no history get the average of their position.
+
+Scores on 2024/25, walk-forward, on the 15,462 footballer-gameweeks with an appearance in the previous 5 gameweeks:
+
+| | Rows | Last gameweek MAE | Last gameweek RMSE | Form MAE | Form RMSE |
+|---|---|---|---|---|---|
+| **All** | 15,462 | 1.980 | 3.397 | **1.809** | 2.755 |
+| GK | 1,018 | 2.253 | 3.538 | 2.055 | 2.833 |
+| DEF | 5,314 | 1.942 | 3.225 | 1.764 | 2.616 |
+| MID | 7,467 | 1.899 | 3.358 | 1.722 | 2.727 |
+| FWD | 1,663 | 2.304 | 3.966 | 2.189 | 3.222 |
+
+On this season, a 10% improvement (O1) means an MAE of 1.628 or less. MAE alone is easy to improve without predicting anything: always answering 1 point scores 1.676, because a third of these rows are zeros. So we read it together with RMSE.
