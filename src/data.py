@@ -116,7 +116,7 @@ def git(*args):
     return subprocess.check_output(["git", *args], text=True).strip()
 
 
-def upload(path, config):
+def upload(paths, config, aliases=None):
     import wandb
 
     if git("status", "--porcelain"):
@@ -126,8 +126,9 @@ def upload(path, config):
         artifact = wandb.Artifact(
             config["artifact_name"], type="dataset", metadata=metadata
         )
-        artifact.add_file(str(path))
-        run.log_artifact(artifact)
+        for path in paths:
+            artifact.add_file(str(path))
+        run.log_artifact(artifact, aliases=aliases)
 
 
 def main(argv=None):
@@ -149,7 +150,7 @@ def main(argv=None):
     report.to_csv(config["report"])
     print(report)
     if args.upload:
-        upload(path, config)
+        upload([path], config)
 
 
 if __name__ == "__main__":
