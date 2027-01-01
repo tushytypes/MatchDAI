@@ -14,18 +14,48 @@ import yaml
 
 URL = (
     "https://raw.githubusercontent.com/vaastav/Fantasy-Premier-League/"
-    "{commit}/data/{season}/gws/merged_gw.csv"
+    "{commit}/data/{season}/{file}"
 )
+COLUMNS = Path(__file__).parent.parent / "configs" / "columns.yaml"
+
+
+def load_columns():
+    return yaml.safe_load(COLUMNS.read_text())
+
+
+def check_columns(frames):
+    """Stop if a season lacks an agreed column, or has it with another type."""
+    columns = load_columns()
+    # season and code are added by download()
+    names = columns["key"] + columns["before"] + columns["after"]
+    names = [c for c in names if c not in ("season", "code")]
+    types = next(iter(frames.values())).dtypes
+    errors = []
+    for season, df in frames.items():
+        for name in names:
+            if name not in df:
+                errors.append(f"{season}: missing {name}")
+            elif name in types and df[name].dtype != types[name]:
+                errors.append(
+                    f"{season}: {name} is {df[name].dtype} instead of {types[name]}"
+                )
+    if errors:
+        raise ValueError("; ".join(errors))
 
 
 def download(commit, seasons):
-    frames = [
-        pd.read_csv(URL.format(commit=commit, season=s), low_memory=False).assign(
-            season=s
-        )
-        for s in seasons
-    ]
-    return pd.concat(frames, ignore_index=True)
+    def read(season, file, **options):
+        url = URL.format(commit=commit, season=season, file=file)
+        return pd.read_csv(url, low_memory=False, **options)
+
+    frames = {s: read(s, "gws/merged_gw.csv") for s in seasons}
+    check_columns(frames)
+    for season, df in frames.items():
+        # `element` changes every season, `code` does not
+        players = read(season, "players_raw.csv", usecols=["id", "code"])
+        codes = players.set_index("id")["code"]
+        frames[season] = df.assign(season=season, code=df["element"].map(codes))
+    return pd.concat(frames.values(), ignore_index=True)
 
 
 def clean(df):
@@ -45,6 +75,41 @@ def cleaning_report(raw, cleaned):
     duplicates = report["raw"] - report["managers"] - report["clean"]
     report.insert(2, "duplicates", duplicates)
     return report
+
+
+def split(path):
+    """Tables of what is known before each deadline and of the results.
+
+    The only function that reads the full CSV.
+    """
+    columns = load_columns()
+    df = pd.read_csv(path, low_memory=False)
+    before = df[columns["key"] + columns["before"]]
+    after = df[columns["key"] + columns["after"] + columns["defensive"]]
+    return before, after
+
+
+def as_of(before, after, season, gw):
+    """What is known at the deadline of `gw`: results stop at the gameweek before."""
+
+    def earlier(df):
+        return (df["season"] < season) | ((df["season"] == season) & (df["GW"] < gw))
+
+    this_gw = (before["season"] == season) & (before["GW"] == gw)
+    return before[earlier(before) | this_gw], after[earlier(after)]
+
+
+def gameweek_results(before, after, season):
+    """One row per footballer per gameweek, from this season and the one before.
+
+    A double gameweek is the sum of its matches. `code` links the two seasons.
+    """
+    past = after.loc[after["season"] < season, "season"]
+    recent = after[after["season"] >= past.max()] if len(past) else after
+    key = load_columns()["key"]
+    results = recent.merge(before[[*key, "code", "position"]], on=key)
+    groups = results.groupby(["code", "season", "GW", "position"])
+    return groups[["total_points", "minutes"]].sum().reset_index()
 
 
 def git(*args):
@@ -78,7 +143,8 @@ def main(argv=None):
     report = cleaning_report(raw, df)
 
     path = Path(config["output"])
-    path.parent.mkdir(parents=True, exist_ok=True)
+    for file in (path, Path(config["report"])):
+        file.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(path, index=False)
     report.to_csv(config["report"])
     print(report)

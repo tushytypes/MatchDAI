@@ -1,0 +1,2 @@
+form_gameweeks: [3, 5] # windows for the average points and minutes
+strength_matches: 10 # a team's strength is its average goal difference over these matches
