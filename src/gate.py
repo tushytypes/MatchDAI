@@ -1,5 +1,6 @@
-"""Data gate validation checks: format, completeness, and ranges (WBS 2.3.1)."""
+"""Data gate validation: format, completeness, ranges, leakage, freshness."""
 
+import json
 import logging
 import math
 from dataclasses import dataclass
@@ -37,6 +38,12 @@ def _is_numeric_non_bool(series: pd.Series) -> bool:
     )
 
 
+def _is_integer_non_bool(series: pd.Series) -> bool:
+    return bool(
+        pd.api.types.is_integer_dtype(series) and not pd.api.types.is_bool_dtype(series)
+    )
+
+
 def _is_string_series(series: pd.Series) -> bool:
     non_null = series.dropna()
     if non_null.empty:
@@ -52,6 +59,7 @@ class DataGate:
     def __init__(self, config: dict, columns: dict | None = None):
         self.config = config
         self.columns = data.load_columns() if columns is None else columns
+        self._accepted: set[tuple[str, str, int]] = self._load_state()
 
     @classmethod
     def from_config(
@@ -60,6 +68,25 @@ class DataGate:
         columns: dict | None = None,
     ) -> "DataGate":
         return cls(yaml.safe_load(Path(path).read_text()), columns=columns)
+
+    def _load_state(self) -> set[tuple[str, str, int]]:
+        raw_path = self.config.get("state_path")
+        if not raw_path:
+            return set()
+        path = Path(raw_path)
+        if not path.exists():
+            return set()
+        entries = json.loads(path.read_text())
+        return {(str(t), str(s), int(g)) for t, s, g in entries}
+
+    def _save_state(self) -> None:
+        raw_path = self.config.get("state_path")
+        if not raw_path:
+            return
+        path = Path(raw_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        payload = [list(item) for item in sorted(self._accepted)]
+        path.write_text(json.dumps(payload, indent=2))
 
     def _required_columns(self, table: str, season: str) -> list[str]:
         if table == "before":
@@ -81,7 +108,7 @@ class DataGate:
         errors: list[str],
     ) -> GateResult:
         alert = self.config["alerts"][kind]
-        response = self.config["response"]
+        response = self.config.get("responses", {}).get(kind, self.config["response"])
         quarantine_dir = Path(self.config["quarantine_dir"])
         quarantine_dir.mkdir(parents=True, exist_ok=True)
         path = quarantine_dir / f"{season}_gw{gw}_{table}_{alert}.csv"
@@ -107,6 +134,37 @@ class DataGate:
             quarantine_path=path,
         )
 
+    def _check_leakage(
+        self,
+        df: pd.DataFrame,
+        table: str,
+        season: str,
+        gw: int,
+    ) -> list[str]:
+        errors: list[str] = []
+        if table == "before":
+            forbidden = set(self.columns["after"]) | set(self.columns["defensive"])
+            leaked = sorted(forbidden & set(df.columns))
+            if leaked:
+                errors.append(f"post-match columns in before table: {leaked}")
+
+        has_season = "season" in df.columns and _is_string_series(df["season"])
+        if has_season:
+            future_seasons = sorted(
+                {s for s in df["season"].dropna().unique() if s > season}
+            )
+            if future_seasons:
+                errors.append(f"future seasons in batch: {future_seasons}")
+
+        if has_season and "GW" in df.columns and _is_integer_non_bool(df["GW"]):
+            same_season = df[df["season"] == season]
+            future_gws = sorted(
+                {int(g) for g in same_season["GW"].dropna().unique() if int(g) > gw}
+            )
+            if future_gws:
+                errors.append(f"future gameweeks for {season}: {future_gws}")
+        return errors
+
     def _check_format(self, df: pd.DataFrame, required: list[str]) -> list[str]:
         missing = [col for col in required if col not in df.columns]
         if missing:
@@ -122,10 +180,7 @@ class DataGate:
                 if not pd.api.types.is_bool_dtype(series):
                     errors.append(f"{col} must be bool, got {series.dtype}")
             elif col in INTEGER_COLUMNS:
-                if not (
-                    pd.api.types.is_integer_dtype(series)
-                    and not pd.api.types.is_bool_dtype(series)
-                ):
+                if not _is_integer_non_bool(series):
                     errors.append(f"{col} must be integer, got {series.dtype}")
             elif col in STRING_COLUMNS:
                 if not _is_string_series(series):
@@ -134,6 +189,36 @@ class DataGate:
                 continue
             elif not _is_numeric_non_bool(series):
                 errors.append(f"{col} must be numeric, got {series.dtype}")
+        return errors
+
+    def _check_freshness(
+        self,
+        df: pd.DataFrame,
+        table: str,
+        season: str,
+        gw: int,
+    ) -> list[str]:
+        if (table, season, gw) in self._accepted:
+            return [f"duplicate delivery for {table} batch ({season}, GW {gw})"]
+
+        errors: list[str] = []
+        wrong_seasons = sorted(
+            {str(s) for s in df["season"].dropna().unique() if s != season}
+        )
+        if wrong_seasons:
+            errors.append(f"unexpected seasons in batch: {wrong_seasons}")
+
+        same_season = df[df["season"] == season]
+        wrong_gws = sorted(
+            {int(g) for g in same_season["GW"].dropna().unique() if int(g) != gw}
+        )
+        if wrong_gws:
+            errors.append(f"unexpected gameweeks for {season}: {wrong_gws}")
+
+        key_cols = list(self.columns["key"])
+        dup_count = int(df.duplicated(subset=key_cols).sum())
+        if dup_count:
+            errors.append(f"duplicate key rows ({key_cols}): {dup_count}")
         return errors
 
     def _check_completeness(
@@ -209,6 +294,10 @@ class DataGate:
         if df.empty:
             return self._fail(df, table, season, gw, "completeness", ["empty batch"])
 
+        leakage_errors = self._check_leakage(df, table, season, gw)
+        if leakage_errors:
+            return self._fail(df, table, season, gw, "leakage", leakage_errors)
+
         format_errors = self._check_format(df, required)
         if format_errors:
             return self._fail(df, table, season, gw, "format", format_errors)
@@ -221,6 +310,10 @@ class DataGate:
         if null_keys:
             return self._fail(df, table, season, gw, "completeness", null_keys)
 
+        freshness_errors = self._check_freshness(df, table, season, gw)
+        if freshness_errors:
+            return self._fail(df, table, season, gw, "freshness", freshness_errors)
+
         comp_errors = self._check_completeness(df, table, required, expected_fixtures)
         if comp_errors:
             return self._fail(df, table, season, gw, "completeness", comp_errors)
@@ -229,4 +322,6 @@ class DataGate:
         if range_errors:
             return self._fail(df, table, season, gw, "range", range_errors)
 
+        self._accepted.add((table, season, gw))
+        self._save_state()
         return GateResult(passed=True, table=table, season=season, gw=gw)
