@@ -7,6 +7,7 @@ from fastapi import FastAPI, HTTPException, Query
 
 from src import data
 from src.clock import ReplayClock
+from src.scenarios import ScenarioInjector
 
 
 def _to_records(df: pd.DataFrame) -> list[dict]:
@@ -40,6 +41,7 @@ def create_app(
     before: pd.DataFrame,
     after: pd.DataFrame,
     clock: ReplayClock,
+    injector: ScenarioInjector | None = None,
 ) -> FastAPI:
     """Build a FastAPI app over immutable before/after tables."""
     before_data = before.copy()
@@ -56,6 +58,10 @@ def create_app(
 
     @app.post("/api/clock/advance")
     def advance_clock() -> dict:
+        if injector is not None and injector.should_repeat_after_delivery(
+            clock.season, clock.gw, clock.results_published
+        ):
+            return clock.state()
         try:
             return clock.advance()
         except ValueError as exc:
