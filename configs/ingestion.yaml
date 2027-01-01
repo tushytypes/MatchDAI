@@ -1,6 +1,8 @@
-# Data-source client settings (WBS 2.2.1).
+# Data-source client settings (WBS 2.2.1, 2.2.2).
 # Switch `source` between "replay" and "official_fpl" to change the API backend.
 source: replay
+output_dir: data/collected
+gate_config: configs/data_gate.yaml
 
 sources:
   replay:
