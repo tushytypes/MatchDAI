@@ -1,0 +1,11 @@
+# Data-source client settings (WBS 2.2.1).
+# Switch `source` between "replay" and "official_fpl" to change the API backend.
+source: replay
+
+sources:
+  replay:
+    base_url: "http://127.0.0.1:8000"
+    timeout: 10.0
+  official_fpl:
+    base_url: "https://fantasy.premierleague.com"
+    timeout: 10.0
