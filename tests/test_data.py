@@ -145,7 +145,7 @@ def test_report_folder_is_created(project):
 
 def test_upload_option_uploads_the_clean_data(project):
     data.main(["--upload"])
-    data.upload.assert_called_once_with(data.Path(CONFIG["output"]), CONFIG)
+    data.upload.assert_called_once_with([data.Path(CONFIG["output"])], CONFIG)
 
 
 def test_mistyped_option_fails(project):
@@ -158,7 +158,7 @@ def test_upload_records_settings_and_git_commit(monkeypatch):
     wandb = MagicMock()
     monkeypatch.setitem(sys.modules, "wandb", wandb)
     monkeypatch.setattr(data, "git", lambda *a: "" if a[0] == "status" else "c0ffee")
-    data.upload("clean.csv", CONFIG)
+    data.upload(["clean.csv"], CONFIG)
 
     wandb.init.assert_called_once_with(project="test-project", job_type="data")
     wandb.Artifact.assert_called_once_with(
@@ -167,7 +167,7 @@ def test_upload_records_settings_and_git_commit(monkeypatch):
     artifact = wandb.Artifact.return_value
     artifact.add_file.assert_called_once_with("clean.csv")
     run = wandb.init.return_value.__enter__.return_value
-    run.log_artifact.assert_called_once_with(artifact)
+    run.log_artifact.assert_called_once_with(artifact, aliases=None)
 
 
 def test_upload_refuses_uncommitted_changes(monkeypatch):
@@ -175,5 +175,5 @@ def test_upload_refuses_uncommitted_changes(monkeypatch):
     monkeypatch.setitem(sys.modules, "wandb", wandb)
     monkeypatch.setattr(data, "git", lambda *a: " M src/data.py")
     with pytest.raises(SystemExit):
-        data.upload("clean.csv", CONFIG)
+        data.upload(["clean.csv"], CONFIG)
     wandb.init.assert_not_called()
