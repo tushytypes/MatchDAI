@@ -10,7 +10,7 @@ The data comes from the public [vaastav/Fantasy-Premier-League](https://github.c
 
 `src/data.py` reads the commit and the seasons from `configs/data.yaml`, downloads the files, cleans them, saves a report of the dropped rows and, with `--upload`, stores the result as the W&B artifact `fpl-clean`. Data files are never committed to Git.
 
-During the replay, `src/datasets.py` stores each gameweek that passed the data gate as a version of the artifact `fpl-<season>`, tagged with the gameweek, for example `fpl-2025-26:gw14`. It holds the before and after tables, with the settings and the Git commit.
+During the replay, `src/datasets.py` stores each gameweek that passed the data gate as a version of the artifact `fpl-<season>`, tagged with the replay and the gameweek, for example `fpl-2025-26:clean-gw14`, because the clean and the injected replay have different data. It holds the before and after tables, with the data and data gate settings and the Git commit.
 
 ### Quality
 
